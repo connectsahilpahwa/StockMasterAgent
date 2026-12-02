@@ -241,3 +241,41 @@ def market_news(ticker: str) -> str:
         )
     except Exception as e:  # noqa: BLE001
         return f"Error fetching news for {ticker}: {e}"
+
+
+# ----------------------------------------------------------------------------
+# Symbol search (autocomplete): company name -> Yahoo ticker
+# ----------------------------------------------------------------------------
+_SEARCH_URL = "https://query2.finance.yahoo.com/v1/finance/search"
+
+
+def search_symbols(query: str, limit: int = 10) -> list[tuple[str, str]]:
+    """Return [(label, symbol)] for a partial company name or ticker. Works for NSE/BSE/US/etc."""
+    query = (query or "").strip()
+    if len(query) < 2:
+        return []
+    quotes: list[dict] = []
+    try:
+        quotes = yf.Search(query, max_results=limit, news_count=0).quotes or []
+    except Exception:
+        quotes = []
+    if not quotes:  # fallback: direct call
+        try:
+            r = requests.get(_SEARCH_URL, params={"q": query, "quotesCount": limit, "newsCount": 0},
+                             headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
+            quotes = r.json().get("quotes", [])
+        except Exception:
+            quotes = []
+    out, seen = [], set()
+    for q in quotes:
+        sym = q.get("symbol")
+        if not sym or sym in seen or q.get("quoteType") not in ("EQUITY", "ETF", "INDEX", None):
+            continue
+        seen.add(sym)
+        name = q.get("longname") or q.get("shortname") or sym
+        out.append((f"{name}  ·  {sym}  ·  {q.get('exchDisp') or q.get('exchange') or ''}".strip(" ·"), sym))
+    # always allow using the typed text itself as a raw ticker
+    raw = query.upper().replace(" ", "")
+    if raw not in seen:
+        out.append((f"Use \"{raw}\" as typed", raw))
+    return out

@@ -32,7 +32,8 @@ os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 
 from crew import DEFAULT_MODEL, run_analysis  # noqa: E402  (after env is prepared)
-from tools import add_indicators, fetch_history, fetch_news  # noqa: E402
+from streamlit_searchbox import st_searchbox  # noqa: E402
+from tools import add_indicators, fetch_history, fetch_news, search_symbols  # noqa: E402
 
 
 # ---- optional password gate (protects your free API quota) -----------------
@@ -56,10 +57,21 @@ with st.sidebar:
 st.title("📈 AI Stock Analyst")
 st.caption("Multi-agent (CrewAI): fundamental + technical + news → recommendation")
 
-c1, c2 = st.columns([2, 1])
-ticker = c1.text_input("Ticker", "AAPL", help="US: AAPL, MSFT · NSE: RELIANCE.NS · BSE: RELIANCE.BO").strip().upper()
-risk = c2.selectbox("Risk", ["conservative", "moderate", "aggressive"], index=1)
-horizon = st.selectbox("Horizon", ["short-term (1-4 weeks)", "medium-term (3-6 months)", "long-term (1+ years)"], index=1)
+ticker = st_searchbox(
+    search_symbols,
+    key="ticker_search",
+    label="Search stock (type a few letters of the name)",
+    placeholder="e.g. adani power, reliance, tata motors, apple…",
+    default="AAPL",
+    debounce=250,
+    help="Pick a result from the dropdown. NSE stocks end with .NS, BSE with .BO",
+)
+ticker = (ticker or "").strip().upper()
+if ticker:
+    st.caption(f"Selected: **{ticker}**")
+c1, c2 = st.columns(2)
+risk = c1.selectbox("Risk", ["conservative", "moderate", "aggressive"], index=1)
+horizon = c2.selectbox("Horizon", ["short-term (1-4 weeks)", "medium-term (3-6 months)", "long-term (1+ years)"], index=1)
 go_btn = st.button("🔍 Analyze", type="primary", use_container_width=True)
 
 
@@ -84,7 +96,7 @@ def draw_chart(t: str):
 
 if go_btn:
     if not ticker:
-        st.error("Enter a ticker.")
+        st.error("Search and select a stock first.")
         st.stop()
     try:
         draw_chart(ticker)

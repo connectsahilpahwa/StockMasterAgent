@@ -7,11 +7,11 @@ from crewai import LLM, Agent, Crew, Process, Task
 
 from tools import fundamental_data, market_news, technical_data
 
-DEFAULT_MODEL = os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash")
+DEFAULT_MODEL = os.getenv("LLM_MODEL", "gemini/gemini-3.5-flash-lite")
 
 
 def build_llm(model: str | None = None, api_key: str | None = None) -> LLM:
-    """Any LiteLLM-style id works: 'gemini/gemini-2.5-flash' (free tier), 'groq/llama-3.3-70b-versatile',
+    """Any LiteLLM-style id works: 'gemini/gemini-3.5-flash-lite' (free tier), 'groq/llama-3.3-70b-versatile',
     'openai/gpt-4o-mini', 'anthropic/claude-sonnet-4-5' ... The matching *_API_KEY env var must be set,
     or pass api_key here."""
     kwargs = {"model": model or DEFAULT_MODEL, "temperature": 0.2, "max_tokens": 3000}
